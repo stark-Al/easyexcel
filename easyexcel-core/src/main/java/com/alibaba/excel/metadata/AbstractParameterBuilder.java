@@ -34,6 +34,30 @@ public abstract class AbstractParameterBuilder<T extends AbstractParameterBuilde
         parameter().setClazz(clazz);
         return self();
     }
+    
+    /**
+     * 使用自定义表头配置
+     *
+     * @param headConfigList
+     * @return
+     */
+    public T head(List<HeadConfig> headConfigList) {
+        if (headConfigList == null || headConfigList.isEmpty()) {
+            return self();
+        }
+        
+        // 将HeadConfig列表转换为List<List<String>>格式
+        List<List<String>> head = ListUtils.newArrayList();
+        for (HeadConfig headConfig : headConfigList) {
+            List<String> columnHead = ListUtils.newArrayList();
+            columnHead.add(headConfig.getHeaderName());
+            head.add(columnHead);
+        }
+        
+        parameter().setHead(head);
+        parameter().setHeadConfigList(headConfigList);
+        return self();
+    }
 
     /**
      * Custom type conversions override the default.

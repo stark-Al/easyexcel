@@ -17,5 +17,9 @@ public enum CellExtraTypeEnum {
     /**
      * Merge
      */
-    MERGE,;
+    MERGE,
+    /**
+     * Picture
+     */
+    PICTURE,;
 }

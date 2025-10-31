@@ -62,4 +62,9 @@ public class BasicParameter {
      * default is THREAD_LOCAL.
      */
     private CacheLocationEnum filedCacheLocation;
+    
+    /**
+     * 自定义表头配置列表
+     */
+    private List<HeadConfig> headConfigList;
 }
