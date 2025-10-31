@@ -4,6 +4,7 @@ import org.apache.poi.ss.util.CellReference;
 
 import com.alibaba.excel.constant.ExcelXmlConstants;
 import com.alibaba.excel.enums.CellExtraTypeEnum;
+import com.alibaba.excel.metadata.data.ImageData;
 
 /**
  * Cell extra information.
@@ -19,6 +20,10 @@ public class CellExtra extends AbstractCell {
      * Cell extra data
      */
     private String text;
+    /**
+     * Image data, if this object is a picture
+     */
+    private ImageData imageData;
     /**
      * First row index, if this object is an interval
      */
@@ -70,6 +75,19 @@ public class CellExtra extends AbstractCell {
         this.lastRowIndex = lastRowIndex;
         this.lastColumnIndex = lastColumnIndex;
     }
+    
+    public CellExtra(CellExtraTypeEnum type, ImageData imageData, Integer firstRowIndex, Integer lastRowIndex,
+        Integer firstColumnIndex, Integer lastColumnIndex) {
+        super();
+        setRowIndex(firstRowIndex);
+        setColumnIndex(firstColumnIndex);
+        this.type = type;
+        this.imageData = imageData;
+        this.firstRowIndex = firstRowIndex;
+        this.firstColumnIndex = firstColumnIndex;
+        this.lastRowIndex = lastRowIndex;
+        this.lastColumnIndex = lastColumnIndex;
+    }
 
     public CellExtraTypeEnum getType() {
         return type;
@@ -85,6 +103,14 @@ public class CellExtra extends AbstractCell {
 
     public void setText(String text) {
         this.text = text;
+    }
+    
+    public ImageData getImageData() {
+        return imageData;
+    }
+    
+    public void setImageData(ImageData imageData) {
+        this.imageData = imageData;
     }
 
     public Integer getFirstRowIndex() {

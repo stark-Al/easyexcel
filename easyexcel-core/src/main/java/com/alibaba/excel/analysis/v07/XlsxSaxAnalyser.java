@@ -25,6 +25,7 @@ import com.alibaba.excel.exception.ExcelAnalysisException;
 import com.alibaba.excel.exception.ExcelAnalysisStopException;
 import com.alibaba.excel.exception.ExcelAnalysisStopSheetException;
 import com.alibaba.excel.metadata.CellExtra;
+import com.alibaba.excel.metadata.data.ImageData;
 import com.alibaba.excel.read.metadata.ReadSheet;
 import com.alibaba.excel.read.metadata.holder.xlsx.XlsxReadWorkbookHolder;
 import com.alibaba.excel.util.FileUtils;
@@ -38,6 +39,7 @@ import org.apache.poi.openxml4j.opc.OPCPackage;
 import org.apache.poi.openxml4j.opc.PackageAccess;
 import org.apache.poi.openxml4j.opc.PackagePart;
 import org.apache.poi.openxml4j.opc.PackagePartName;
+import org.apache.poi.openxml4j.opc.PackageRelationship;
 import org.apache.poi.openxml4j.opc.PackageRelationshipCollection;
 import org.apache.poi.openxml4j.opc.PackagingURIHelper;
 import org.apache.poi.ss.util.CellAddress;
@@ -45,6 +47,13 @@ import org.apache.poi.xssf.eventusermodel.XSSFReader;
 import org.apache.poi.xssf.model.Comments;
 import org.apache.poi.xssf.model.CommentsTable;
 import org.apache.poi.xssf.usermodel.XSSFComment;
+import org.apache.poi.xssf.usermodel.XSSFDrawing;
+import org.apache.poi.xssf.usermodel.XSSFDrawingFactory;
+import org.apache.poi.xssf.usermodel.XSSFPicture;
+import org.apache.poi.xssf.usermodel.XSSFPictureData;
+import org.apache.poi.xssf.usermodel.XSSFShape;
+import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
+import java.util.Objects;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTWorkbook;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTWorkbookPr;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.WorkbookDocument;
@@ -80,6 +89,10 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
      * excel comments key: sheetNo value: CommentsTable
      */
     private final Map<Integer, CommentsTable> commentsTableMap;
+    /**
+     * excel pictures key: sheetNo value: List<ImageData>
+     */
+    private final Map<Integer, List<ImageData>> pictureMap;
 
     public XlsxSaxAnalyser(XlsxReadContext xlsxReadContext, InputStream decryptedStream) throws Exception {
         this.xlsxReadContext = xlsxReadContext;
@@ -108,6 +121,7 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         sheetList = new ArrayList<>();
         sheetMap = new HashMap<>();
         commentsTableMap = new HashMap<>();
+        pictureMap = new HashMap<>();
         Map<Integer, PackageRelationshipCollection> packageRelationshipCollectionMap = MapUtils.newHashMap();
         xlsxReadWorkbookHolder.setPackageRelationshipCollectionMap(packageRelationshipCollectionMap);
 
@@ -138,6 +152,12 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
                     }).orElse(null);
                 if (packageRelationshipCollection != null) {
                     packageRelationshipCollectionMap.put(index, packageRelationshipCollection);
+                }
+            }
+            if (xlsxReadContext.readWorkbookHolder().getExtraReadSet().contains(CellExtraTypeEnum.PICTURE)) {
+                List<ImageData> images = readImages(ite.getSheetPart());
+                if (!images.isEmpty()) {
+                    pictureMap.put(index, images);
                 }
             }
             index++;
@@ -261,6 +281,8 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
                     parseXmlSource(sheetMap.get(readSheet.getSheetNo()), new XlsxRowHandler(xlsxReadContext));
                     // Read comments
                     readComments(readSheet);
+                    // Read pictures
+                    readPictures(readSheet);
                 } catch (ExcelAnalysisStopSheetException e) {
                     if (log.isDebugEnabled()) {
                         log.debug("Custom stop!", e);
@@ -286,6 +308,87 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
             XSSFComment cellComment = commentsTable.findCellComment(cellAddress);
             CellExtra cellExtra = new CellExtra(CellExtraTypeEnum.COMMENT, cellComment.getString().toString(),
                 cellAddress.getRow(), cellAddress.getColumn());
+            xlsxReadContext.readSheetHolder().setCellExtra(cellExtra);
+            xlsxReadContext.analysisEventProcessor().extra(xlsxReadContext);
+        }
+    }
+    
+    private List<ImageData> readImages(PackagePart sheetPart) {
+        List<ImageData> images = new ArrayList<>();
+        try {
+            XSSFDrawing drawing = null;
+            try {
+                drawing = sheetPart.getRelationshipsByType(XSSFDrawing.RelationshipType).stream()
+                    .map(rel -> {
+                        try {
+                            return sheetPart.getRelatedPart(rel);
+                        } catch (InvalidFormatException e) {
+                            log.warn("Reading drawing part failed", e);
+                            return null;
+                        }
+                    })
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .map(drawingPart -> {
+                        try {
+                            return XSSFDrawingFactory.create(drawingPart, sheetPart);
+                        } catch (Exception e) {
+                            log.warn("Creating drawing failed", e);
+                            return null;
+                        }
+                    })
+                    .orElse(null);
+            } catch (Exception e) {
+                log.warn("Reading drawings failed", e);
+            }
+            
+            if (drawing != null) {
+                for (XSSFShape shape : drawing.getShapes()) {
+                    if (shape instanceof XSSFPicture) {
+                        XSSFPicture picture = (XSSFPicture) shape;
+                        XSSFClientAnchor anchor = picture.getClientAnchor();
+                        
+                        ImageData imageData = new ImageData();
+                        imageData.setDx1(anchor.getDx1());
+                        imageData.setDy1(anchor.getDy1());
+                        imageData.setDx2(anchor.getDx2());
+                        imageData.setDy2(anchor.getDy2());
+                        imageData.setCol1(anchor.getCol1());
+                        imageData.setRow1(anchor.getRow1());
+                        imageData.setCol2(anchor.getCol2());
+                        imageData.setRow2(anchor.getRow2());
+                        imageData.setAnchorType(anchor.getAnchorType());
+                        
+                        // Get image data
+                        XSSFPictureData pictureData = picture.getPictureData();
+                        imageData.setImage(pictureData.getData());
+                        imageData.setImageType(ImageData.ImageType.fromExtension(pictureData.getExtension()));
+                        
+                        images.add(imageData);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Reading images failed", e);
+        }
+        return images;
+    }
+    
+    private void readPictures(ReadSheet readSheet) {
+        if (!xlsxReadContext.readWorkbookHolder().getExtraReadSet().contains(CellExtraTypeEnum.PICTURE)) {
+            return;
+        }
+        List<ImageData> images = pictureMap.get(readSheet.getSheetNo());
+        if (images == null || images.isEmpty()) {
+            return;
+        }
+        
+        for (ImageData imageData : images) {
+            // For large images, we can process them in chunks to avoid memory overflow
+            // Here we're just passing the image data as is, but we could add streaming support if needed
+            CellExtra cellExtra = new CellExtra(CellExtraTypeEnum.PICTURE, imageData, 
+                imageData.getRow1(), imageData.getCol1(), 
+                imageData.getRow2(), imageData.getCol2());
             xlsxReadContext.readSheetHolder().setCellExtra(cellExtra);
             xlsxReadContext.analysisEventProcessor().extra(xlsxReadContext);
         }
