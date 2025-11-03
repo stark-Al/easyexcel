@@ -69,6 +69,10 @@ public class CsvWorkbook implements Workbook {
      */
     private CsvSheet csvSheet;
     /**
+     * sheet name
+     */
+    private String sheetName;
+    /**
      * cell style
      */
     private List<CsvCellStyle> csvCellStyleList;
@@ -126,12 +130,12 @@ public class CsvWorkbook implements Workbook {
 
     @Override
     public void setSheetName(int sheet, String name) {
-
+        this.sheetName = name;
     }
 
     @Override
     public String getSheetName(int sheet) {
-        return null;
+        return this.sheetName;
     }
 
     @Override
@@ -146,15 +150,15 @@ public class CsvWorkbook implements Workbook {
 
     @Override
     public Sheet createSheet() {
-        assert csvSheet == null : "CSV repeat creation is not allowed.";
-        csvSheet = new CsvSheet(this, out);
-        return csvSheet;
+        return createSheet(null);
     }
 
     @Override
     public Sheet createSheet(String sheetname) {
-        assert csvSheet == null : "CSV repeat creation is not allowed.";
+        Assert.isTrue(csvSheet == null, "CSV can only have one sheet");
+        this.sheetName = sheetname;
         csvSheet = new CsvSheet(this, out);
+        csvSheet.setSheetName(sheetname);
         return csvSheet;
     }
 

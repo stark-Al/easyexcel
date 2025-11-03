@@ -69,6 +69,10 @@ public class CsvSheet implements Sheet, Closeable {
      */
     private Appendable out;
     /**
+     * sheet name
+     */
+    private String sheetName;
+    /**
      * row cache
      */
     private Integer rowCacheCount;
@@ -92,8 +96,13 @@ public class CsvSheet implements Sheet, Closeable {
     private CSVPrinter csvPrinter;
 
     public CsvSheet(CsvWorkbook csvWorkbook, Appendable out) {
+        this(csvWorkbook, out, null);
+    }
+    
+    public CsvSheet(CsvWorkbook csvWorkbook, Appendable out, String sheetName) {
         this.csvWorkbook = csvWorkbook;
         this.out = out;
+        this.sheetName = sheetName;
         this.rowCacheCount = 100;
         this.csvFormat = CSVFormat.DEFAULT;
         this.lastRowIndex = -1;
@@ -645,7 +654,7 @@ public class CsvSheet implements Sheet, Closeable {
 
     @Override
     public String getSheetName() {
-        return null;
+        return this.sheetName;
     }
 
     @Override

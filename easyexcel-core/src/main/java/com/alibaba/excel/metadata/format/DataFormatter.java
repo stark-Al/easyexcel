@@ -188,7 +188,7 @@ public class DataFormatter {
         this.decimalSymbols = DecimalFormatSymbols.getInstance(this.locale);
     }
 
-    private Format getFormat(Double data, Short dataFormat, String dataFormatString) {
+    private Format getFormat(Number data, Short dataFormat, String dataFormatString) {
 
         // Might be better to separate out the n p and z formats, falling back to p when n and z are not set.
         // That however would require other code to be re factored.
@@ -624,11 +624,11 @@ public class DataFormatter {
      * @param dataFormatString
      * @return Formatted value
      */
-    private String getFormattedDateString(Double data, Short dataFormat, String dataFormatString) {
+    private String getFormattedDateString(Number data, Short dataFormat, String dataFormatString) {
         Format dateFormat = getFormat(data, dataFormat, dataFormatString);
         if (dateFormat instanceof ExcelStyleDateFormatter) {
             // Hint about the raw excel value
-            ((ExcelStyleDateFormatter)dateFormat).setDateToBeFormatted(data);
+            ((ExcelStyleDateFormatter)dateFormat).setDateToBeFormatted(data.doubleValue());
         }
         return performDateFormatting(DateUtils.getJavaDate(data, use1904windowing), dateFormat);
     }
@@ -647,7 +647,7 @@ public class DataFormatter {
      * @return a formatted number string
      */
     private String getFormattedNumberString(BigDecimal data, Short dataFormat, String dataFormatString) {
-        Format numberFormat = getFormat(data.doubleValue(), dataFormat, dataFormatString);
+        Format numberFormat = getFormat(data, dataFormat, dataFormatString);
         return E_NOTATION_PATTERN.matcher(numberFormat.format(data)).replaceFirst("E+$1");
     }
 
@@ -661,7 +661,7 @@ public class DataFormatter {
      */
     public String format(BigDecimal data, Short dataFormat, String dataFormatString) {
         if (DateUtils.isADateFormat(dataFormat, dataFormatString)) {
-            return getFormattedDateString(data.doubleValue(), dataFormat, dataFormatString);
+            return getFormattedDateString(data, dataFormat, dataFormatString);
         }
         return getFormattedNumberString(data, dataFormat, dataFormatString);
     }
