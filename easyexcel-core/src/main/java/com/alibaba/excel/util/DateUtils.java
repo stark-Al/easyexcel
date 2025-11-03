@@ -333,6 +333,28 @@ public class DateUtils {
         Calendar calendar = getJavaCalendar(date, use1904windowing, null, true);
         return calendar == null ? null : calendar.getTime();
     }
+    
+    /**
+     * Given an Excel date with either 1900 or 1904 date windowing,
+     * converts it to a java.util.Date.
+     *
+     * Excel Dates and Times are stored without any timezone
+     * information. If you know (through other means) that your file
+     * uses a different TimeZone to the system default, you can use
+     * this version of the getJavaDate() method to handle it.
+     *
+     * @param date             The Excel date as a Number.
+     * @param use1904windowing true if date uses 1904 windowing,
+     *                         or false if using 1900 date windowing.
+     * @return Java representation of the date, or null if date is not a valid Excel date
+     */
+    public static Date getJavaDate(Number date, boolean use1904windowing) {
+        if (date == null) {
+            return null;
+        }
+        Calendar calendar = getJavaCalendar(date.doubleValue(), use1904windowing, null, true);
+        return calendar == null ? null : calendar.getTime();
+    }
 
     /**
      * Get EXCEL date as Java Calendar with given time zone.
@@ -349,6 +371,32 @@ public class DateUtils {
         }
         int wholeDays = (int)Math.floor(date);
         int millisecondsInDay = (int)((date - wholeDays) * DAY_MILLISECONDS + 0.5);
+        Calendar calendar;
+        if (timeZone != null) {
+            calendar = LocaleUtil.getLocaleCalendar(timeZone);
+        } else {
+            calendar = LocaleUtil.getLocaleCalendar(); // using default time-zone
+        }
+        setCalendar(calendar, wholeDays, millisecondsInDay, use1904windowing, roundSeconds);
+        return calendar;
+    }
+    
+    /**
+     * Get EXCEL date as Java Calendar with given time zone.
+     * @param date  The Excel date as a Number.
+     * @param use1904windowing  true if date uses 1904 windowing,
+     *  or false if using 1900 date windowing.
+     * @param timeZone The TimeZone to evaluate the date in
+     * @param roundSeconds round to closest second
+     * @return Java representation of the date, or null if date is not a valid Excel date
+     */
+    public static Calendar getJavaCalendar(Number date, boolean use1904windowing, TimeZone timeZone, boolean roundSeconds) {
+        if (date == null || !isValidExcelDate(date.doubleValue())) {
+            return null;
+        }
+        double doubleValue = date.doubleValue();
+        int wholeDays = (int)Math.floor(doubleValue);
+        int millisecondsInDay = (int)((doubleValue - wholeDays) * DAY_MILLISECONDS + 0.5);
         Calendar calendar;
         if (timeZone != null) {
             calendar = LocaleUtil.getLocaleCalendar(timeZone);
@@ -416,6 +464,27 @@ public class DateUtils {
     public static LocalDateTime getLocalDateTime(double date, boolean use1904windowing) {
         return DateUtil.getLocalDateTime(date, use1904windowing, true);
     }
+    
+    /**
+     * Given an Excel date with either 1900 or 1904 date windowing,
+     * converts it to a java.time.LocalDateTime.
+     *
+     * Excel Dates and Times are stored without any timezone
+     * information. If you know (through other means) that your file
+     * uses a different TimeZone to the system default, you can use
+     * this version of the getJavaDate() method to handle it.
+     *
+     * @param date             The Excel date as a Number.
+     * @param use1904windowing true if date uses 1904 windowing,
+     *                         or false if using 1900 date windowing.
+     * @return Java representation of the date, or null if date is not a valid Excel date
+     */
+    public static LocalDateTime getLocalDateTime(Number date, boolean use1904windowing) {
+        if (date == null) {
+            return null;
+        }
+        return DateUtil.getLocalDateTime(date.doubleValue(), use1904windowing, true);
+    }
 
     /**
      * Given an Excel date with either 1900 or 1904 date windowing,
@@ -433,6 +502,28 @@ public class DateUtils {
      */
     public static LocalDate getLocalDate(double date, boolean use1904windowing) {
         LocalDateTime localDateTime = getLocalDateTime(date, use1904windowing);
+        return localDateTime == null ? null : localDateTime.toLocalDate();
+    }
+    
+    /**
+     * Given an Excel date with either 1900 or 1904 date windowing,
+     * converts it to a java.time.LocalDate.
+     *
+     * Excel Dates and Times are stored without any timezone
+     * information. If you know (through other means) that your file
+     * uses a different TimeZone to the system default, you can use
+     * this version of the getJavaDate() method to handle it.
+     *
+     * @param date             The Excel date as a Number.
+     * @param use1904windowing true if date uses 1904 windowing,
+     *                         or false if using 1900 date windowing.
+     * @return Java representation of the date, or null if date is not a valid Excel date
+     */
+    public static LocalDate getLocalDate(Number date, boolean use1904windowing) {
+        if (date == null) {
+            return null;
+        }
+        LocalDateTime localDateTime = getLocalDateTime(date.doubleValue(), use1904windowing);
         return localDateTime == null ? null : localDateTime.toLocalDate();
     }
 

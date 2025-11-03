@@ -29,6 +29,6 @@ public class CsvReadWorkbookHolder extends ReadWorkbookHolder {
     public CsvReadWorkbookHolder(ReadWorkbook readWorkbook) {
         super(readWorkbook);
         setExcelType(ExcelTypeEnum.CSV);
-        this.csvFormat = CSVFormat.DEFAULT;
+        this.csvFormat = CSVFormat.DEFAULT.withQuote('"');
     }
 }

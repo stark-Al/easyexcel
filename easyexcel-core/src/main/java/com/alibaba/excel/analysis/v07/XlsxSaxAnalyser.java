@@ -164,6 +164,7 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
 
     private void analysisUse1904WindowDate(XSSFReader xssfReader, XlsxReadWorkbookHolder xlsxReadWorkbookHolder)
         throws Exception {
+        // If use1904windowing is already set by the user, don't override it
         if (xlsxReadWorkbookHolder.globalConfiguration().getUse1904windowing() != null) {
             return;
         }
