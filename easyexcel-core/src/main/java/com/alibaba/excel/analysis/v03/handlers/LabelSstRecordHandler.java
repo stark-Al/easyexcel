@@ -34,7 +34,7 @@ public class LabelSstRecordHandler extends AbstractXlsRecordHandler implements I
             return;
         }
         if (xlsReadContext.currentReadHolder().globalConfiguration().getAutoTrim()) {
-            data = data.trim();
+            data = data.replaceAll("^[\u0020\u3000]+|[\u0020\u3000]+$", "");
         }
         cellMap.put((int)lsrec.getColumn(), ReadCellData.newInstance(data, lsrec.getRow(), (int)lsrec.getColumn()));
         xlsReadContext.xlsReadSheetHolder().setTempRowType(RowTypeEnum.DATA);

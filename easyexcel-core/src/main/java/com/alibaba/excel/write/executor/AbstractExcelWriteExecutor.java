@@ -84,27 +84,31 @@ public abstract class AbstractExcelWriteExecutor implements ExcelWriteExecutor {
         switch (cellData.getType()) {
             case STRING:
                 cell.setCellValue(cellData.getStringValue());
-                return;
+                break;
             case BOOLEAN:
                 cell.setCellValue(cellData.getBooleanValue());
-                return;
+                break;
             case NUMBER:
                 cell.setCellValue(cellData.getNumberValue().doubleValue());
-                return;
+                break;
             case DATE:
                 cell.setCellValue(cellData.getDateValue());
-                return;
+                break;
             case RICH_TEXT_STRING:
                 cell.setCellValue(StyleUtil
                     .buildRichTextString(writeContext.writeWorkbookHolder(), cellData.getRichTextStringDataValue()));
-                return;
+                break;
             case EMPTY:
                 return;
             default:
                 throw new ExcelWriteDataConvertException(cellWriteHandlerContext,
-                    "Not supported data:" + cellWriteHandlerContext.getOriginalValue() + " return type:"
-                        + cellData.getType()
+                    "Not supported data:" + cellWriteHandlerContext.getOriginalValue() + " return type:" + cellData.getType()
                         + "at row:" + cellWriteHandlerContext.getRowIndex());
+        }
+
+        // Apply origin cell style if it exists (for template fill)
+        if (cellData.getOriginCellStyle() != null) {
+            cell.setCellStyle(cellData.getOriginCellStyle());
         }
 
     }

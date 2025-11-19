@@ -19,7 +19,7 @@ public class LabelRecordHandler extends AbstractXlsRecordHandler implements Igno
         LabelRecord lrec = (LabelRecord)record;
         String data = lrec.getValue();
         if (data != null && xlsReadContext.currentReadHolder().globalConfiguration().getAutoTrim()) {
-            data = data.trim();
+            data = data.replaceAll("^[\u0020\u3000]+|[\u0020\u3000]+$", "");
         }
         xlsReadContext.xlsReadSheetHolder().getCellMap().put((int)lrec.getColumn(),
             ReadCellData.newInstance(data, lrec.getRow(), (int)lrec.getColumn()));

@@ -60,6 +60,18 @@ public class StringNumberConverter implements Converter<String> {
     @Override
     public WriteCellData<?> convertToExcelData(String value, ExcelContentProperty contentProperty,
         GlobalConfiguration globalConfiguration) {
+        // Check if the string is a hexadecimal format (starts with x or 0x)
+        if (value != null && value.length() > 1) {
+            char firstChar = value.charAt(0);
+            if ((firstChar == 'x' || firstChar == 'X') && value.matches("^[xX][0-9A-Fa-f]+$")) {
+                // Treat hexadecimal strings starting with x as string type
+                return new WriteCellData<>(value);
+            } else if (firstChar == '0' && value.length() > 2 && (value.charAt(1) == 'x' || value.charAt(1) == 'X')) {
+                // Treat hexadecimal strings starting with 0x as string type
+                return new WriteCellData<>(value);
+            }
+        }
+        // Normal number conversion
         return new WriteCellData<>(new BigDecimal(value));
     }
 }

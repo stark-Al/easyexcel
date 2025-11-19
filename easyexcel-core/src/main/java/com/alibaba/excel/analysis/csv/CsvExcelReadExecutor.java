@@ -129,7 +129,7 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
             // csv is an empty string of whether <code>,,</code> is read or <code>,"",</code>
             if (StringUtils.isNotBlank(cellString)) {
                 readCellData.setType(CellDataTypeEnum.STRING);
-                readCellData.setStringValue(autoTrim ? cellString.trim() : cellString);
+                readCellData.setStringValue(autoTrim ? cellString.replaceAll("^[\u0020\u3000]+|[\u0020\u3000]+$", "") : cellString);
             } else {
                 readCellData.setType(CellDataTypeEnum.EMPTY);
             }

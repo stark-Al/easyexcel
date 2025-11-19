@@ -99,7 +99,7 @@ public class CellTagHandler extends AbstractXlsxTagHandler {
 
         if (tempCellData.getStringValue() != null
             && xlsxReadContext.currentReadHolder().globalConfiguration().getAutoTrim()) {
-            tempCellData.setStringValue(tempCellData.getStringValue().trim());
+            tempCellData.setStringValue(tempCellData.getStringValue().replaceAll("^[\u0020\u3000]+|[\u0020\u3000]+$", ""));
         }
 
         tempCellData.checkEmpty();
